@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Enigma 3D - Nuvola di Punti (3-4-8 Definitivo)</title>
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            background-color: #000000; 
+            user-select: none; 
+        }
+    </style>
+</head>
+<body>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <script>
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(25, window.innerWidth / window.innerHeight, 0.1, 1000);
+        // Telecamera allineata perfettamente sull'asse Z per inquadrare subito l'8
+        camera.position.set(0, 0, 55); 
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio); 
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; 
+        controls.dampingFactor = 0.05;
+        controls.enablePan = false; 
+        controls.minDistance = 20;
+        controls.maxDistance = 80;
+
+        // Matrice per le cifre 3, 4 e 8
+        const coordinateValide = [
+            [-2,2,-2], [-2,2,2], [-1,2,-2], [-1,2,2], [0,2,-2], [0,2,2], [1,2,-2], 
+            [1,2,2], [2,2,-2], [2,2,2], [-2,1,-2], [-2,1,2], [2,1,-2], [2,1,2], 
+            [-2,0,-2], [-2,0,0], [-2,0,2], [-1,0,-2], [-1,0,0], [-1,0,2], [0,0,-2], 
+            [0,0,0], [0,0,2], [1,0,-2], [1,0,0], [1,0,2], [2,0,-2], [2,0,-1], [2,0,0], 
+            [2,0,1], [2,0,2], [-2,-1,2], [2,-1,2], [-2,-2,2], [-1,-2,2], [0,-2,2], 
+            [1,-2,2], [2,-2,2]
+        ];
+
+        const numeroPunti = 15000;
+        // Rumore impostato al 20% (80% punti reali)
+        const percentualeRumore = 0.20; 
+        
+        const geometriaPunti = new THREE.BufferGeometry();
+        const arrayPosizioni = new Float32Array(numeroPunti * 3);
+
+        const scala = 2; 
+
+        for(let i = 0; i < numeroPunti; i++) {
+            let xCasuale, yCasuale, zCasuale;
+            
+            if (Math.random() < percentualeRumore) {
+                // Punto di disturbo (Falsa pista)
+                xCasuale = (Math.random() - 0.5) * 5;
+                yCasuale = (Math.random() - 0.5) * 5;
+                zCasuale = (Math.random() - 0.5) * 5;
+            } else {
+                // Punto reale per formare le cifre 3, 4, 8
+                const zona = coordinateValide[Math.floor(Math.random() * coordinateValide.length)];
+                xCasuale = zona[0] + (Math.random() - 0.5);
+                yCasuale = zona[1] + (Math.random() - 0.5);
+                zCasuale = zona[2] + (Math.random() - 0.5);
+            }
+
+            arrayPosizioni[i * 3] = xCasuale * scala;
+            arrayPosizioni[i * 3 + 1] = yCasuale * scala;
+            arrayPosizioni[i * 3 + 2] = zCasuale * scala;
+        }
+
+        geometriaPunti.setAttribute('position', new THREE.BufferAttribute(arrayPosizioni, 3));
+
+        const materialePunti = new THREE.PointsMaterial({
+            color: 0x00ffcc, 
+            size: 0.15,      
+            transparent: true,
+            opacity: 0.7 
+        });
+
+        const nuvolaDiPunti = new THREE.Points(geometriaPunti, materialePunti);
+        scene.add(nuvolaDiPunti);
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update(); 
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
